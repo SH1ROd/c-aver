@@ -1,0 +1,52 @@
+name: CI & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run unit tests
+        run: cargo test
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Smoke test binary
+        shell: pwsh
+        run: |
+          .\target\release\c-aver.exe . --min-mb 1 --depth 3 --budget 4000
+          .\target\release\c-aver.exe . --format json-compact --min-mb 1 --depth 3 | Out-Null
+
+      - name: Package release artifact
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $out = "c-aver-$tag-x86_64-pc-windows-msvc.exe"
+          Copy-Item .\target\release\c-aver.exe $out
+          $hash = (Get-FileHash $out -Algorithm SHA256).Hash.ToLower()
+          "$hash  $out" | Out-File -Encoding ascii "$out.sha256"
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            c-aver-*-x86_64-pc-windows-msvc.exe
+            c-aver-*-x86_64-pc-windows-msvc.exe.sha256
+          generate_release_notes: true

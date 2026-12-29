@@ -1,0 +1,31 @@
+[package]
+name = "c-aver"
+version = "0.2.0"
+edition = "2024"
+description = "Ultra-fast, objective Windows disk telemetry collector designed for LLM context input"
+license = "MIT"
+readme = "README.md"
+keywords = ["windows", "disk", "scanner", "llm", "cli"]
+categories = ["command-line-utilities", "filesystem"]
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+rayon = "1.10"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_System_Registry",
+    "Win32_UI_Shell",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
